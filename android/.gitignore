@@ -1,0 +1,73 @@
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+.vscode/
+AGENTS.md
+
+# AI tooling / agent artifacts (local-only)
+.agent/
+.codex/
+.cursor/
+.aider*
+.claude/
+.windsurf/
+
+# Android / Gradle (root + module-level)
+.gradle/
+.kotlin/
+local.properties
+captures/
+**/build/
+**/.externalNativeBuild/
+**/.cxx/
+
+# Android artifacts
+*.apk
+*.ap_
+*.aab
+
+# Signing material
+*.jks
+*.keystore
+gha-creds-*.json
+
+# Python tooling caches (dev utilities)
+.venv/
+__pycache__/
+*.pyc
+
+# Local media / large binaries
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4v
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# Local diagnostics exports (keep docs tracked)
+diagnostics/**
+!diagnostics/.gitkeep
+
+# Local binary/vendor artifacts
+app/libs/*.jar
+app/libs/*.aar
+app/src/main/jniLibs/arm64-v8a/*.so
+
+# Local reference material
+/reference/*
+!/reference/one-xr
+
+# Local sample assets (never publish)
+/sample_files/
+
+# Local commercial pipeline
+/artifacts/

@@ -1,0 +1,143 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.parcelize")
+}
+
+val defaultVersionName = "0.2.0"
+val defaultVersionCode = 2
+
+val releaseVersionName = System.getenv("VR2XR_VERSION_NAME")?.trim()?.takeIf { it.isNotEmpty() }
+val releaseVersionCodeRaw = System.getenv("VR2XR_VERSION_CODE")?.trim()?.takeIf { it.isNotEmpty() }
+val releaseVersionCode = releaseVersionCodeRaw?.toIntOrNull()
+    ?: if (releaseVersionCodeRaw == null) null else throw GradleException(
+        "VR2XR_VERSION_CODE must be an integer when set."
+    )
+
+val releaseTasksRequested = gradle.startParameter.taskNames.any { task ->
+    task.contains("release", ignoreCase = true) || task.contains("publish", ignoreCase = true)
+}
+
+if (releaseTasksRequested && releaseVersionName == null) {
+    throw GradleException(
+        "Missing VR2XR_VERSION_NAME for release/publish tasks. Run tools/release/derive_android_version.sh first."
+    )
+}
+
+if (releaseTasksRequested && releaseVersionCode == null) {
+    throw GradleException(
+        "Missing VR2XR_VERSION_CODE for release/publish tasks. Run tools/release/derive_android_version.sh first."
+    )
+}
+
+val releaseSigningEnv = mapOf(
+    "VR2XR_UPLOAD_STORE_FILE" to System.getenv("VR2XR_UPLOAD_STORE_FILE")?.trim()?.takeIf { it.isNotEmpty() },
+    "VR2XR_UPLOAD_STORE_PASSWORD" to System.getenv("VR2XR_UPLOAD_STORE_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() },
+    "VR2XR_UPLOAD_KEY_ALIAS" to System.getenv("VR2XR_UPLOAD_KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() },
+    "VR2XR_UPLOAD_KEY_PASSWORD" to System.getenv("VR2XR_UPLOAD_KEY_PASSWORD")?.trim()?.takeIf { it.isNotEmpty() }
+)
+
+val hasReleaseSigning = releaseSigningEnv.values.none { it == null }
+
+if (releaseTasksRequested) {
+    val missing = releaseSigningEnv
+        .filterValues { it == null }
+        .keys
+        .sorted()
+    if (missing.isNotEmpty()) {
+        throw GradleException(
+            "Missing release signing environment variables: ${missing.joinToString(", ")}"
+        )
+    }
+}
+
+android {
+    namespace = "com.vr2xr"
+    compileSdk = 35
+    ndkVersion = "29.0.14206865"
+
+    defaultConfig {
+        applicationId = "io.github.sandbeach.xr180"
+        minSdk = 33
+        targetSdk = 35
+        versionCode = releaseVersionCode ?: defaultVersionCode
+        versionName = releaseVersionName ?: defaultVersionName
+        buildConfigField("boolean", "PLAYBACK_DIAGNOSTICS_ENABLED", "false")
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(requireNotNull(releaseSigningEnv["VR2XR_UPLOAD_STORE_FILE"]))
+                storePassword = requireNotNull(releaseSigningEnv["VR2XR_UPLOAD_STORE_PASSWORD"])
+                keyAlias = requireNotNull(releaseSigningEnv["VR2XR_UPLOAD_KEY_ALIAS"])
+                keyPassword = requireNotNull(releaseSigningEnv["VR2XR_UPLOAD_KEY_PASSWORD"])
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+}
+
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation(project(":onexr"))
+
+    implementation("com.github.nova-video-player:jcifs-ng:v2.1.10-multicredit3") {
+        exclude(group = "org.slf4j", module = "slf4j-log4j12")
+    }
+
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-session:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+}

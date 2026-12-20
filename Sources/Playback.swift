@@ -76,15 +76,32 @@ final class Playback: ObservableObject {
         renderer.tracker.setEnabled(false)
     }
 
-    func openFile(in folder: URL? = nil) {
+    func openFile(in folder: URL? = nil, share: URL? = nil) {
         let panel = NSOpenPanel()
         let additionalExtensions = ["mkv", "webm", "avi", "mts", "m2ts", "ts", "mpg", "mpeg", "flv", "wmv", "ogv"]
         panel.allowedContentTypes = [.movie] + additionalExtensions.compactMap { UTType(filenameExtension: $0) }
-        panel.directoryURL = folder
+        var location: ShareFolder?
+        if let folder {
+            if folder.path == "/Volumes" {
+                let previous = UserDefaults.standard.string(forKey: "lastSMBShare").flatMap(URL.init(string:))
+                location = (share ?? previous).flatMap { ShareFolder.findMounted(share: $0) }
+            } else if let share {
+                location = ShareFolder(root: folder, share: share)
+            }
+        }
+        panel.directoryURL = location?.restore() ?? folder
         if folder != nil { panel.message = "在共享文件夹中选择要播放的视频。" }
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url { open(url) }
+        let selected = panel.runModal() == .OK ? panel.url : nil
+        if let directory = selected?.deletingLastPathComponent() ?? panel.directoryURL {
+            if let location, directory.pathComponents.starts(with: location.root.pathComponents) {
+                location.save(directory)
+            } else {
+                ShareFolder.mounted(at: directory)?.save(directory)
+            }
+        }
+        if let selected { open(selected) }
     }
 
     func open(_ url: URL) {

@@ -77,7 +77,7 @@ struct PlayerInterface: View {
         let selection = remoteSelection
         remoteSelection = nil
         switch selection {
-        case .browse(let folder, let notice):
+        case .browse(let folder, let share, let notice):
             if let notice {
                 let alert = NSAlert()
                 alert.messageText = "钥匙串"
@@ -85,7 +85,7 @@ struct PlayerInterface: View {
                 alert.addButton(withTitle: "继续浏览")
                 alert.runModal()
             }
-            player.openFile(in: folder)
+            player.openFile(in: folder, share: share)
         case .play(let url): player.open(url)
         case nil: break
         }

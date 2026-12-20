@@ -185,7 +185,31 @@ func checkRemoteAddresses() throws {
     print("PASS: SMB and HTTPS address handling")
 }
 
+func checkShareFolder() throws {
+    let suite = "XR180.validation.\(UUID())"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+    let nested = root.appendingPathComponent("影片/VR 180", isDirectory: true)
+    try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let original = ShareFolder(root: root, share: URL(string: "smb://viewer@NAS.local/home/")!)!
+    original.save(nested, defaults: defaults)
+    require(defaults.string(forKey: "lastSMBShare") == "smb://nas.local/home", "store clean share address")
+    let other = ShareFolder(root: root, share: URL(string: "smb://other.local/home")!)!
+    require(other.restore(defaults: defaults).path == root.path, "separate servers with matching share names")
+    let remount = root.appendingPathComponent("home-1", isDirectory: true)
+    let restored = ShareFolder(root: remount, share: original.share)!
+    let moved = remount.appendingPathComponent("影片/VR 180", isDirectory: true)
+    try FileManager.default.createDirectory(at: moved, withIntermediateDirectories: true)
+    require(restored.restore(defaults: defaults).path == moved.path, "restore nested folder after remount")
+    try FileManager.default.removeItem(at: moved)
+    require(restored.restore(defaults: defaults).path == remount.path, "fall back to share root")
+    print("PASS: SMB folder persistence, remount, missing folder and server isolation")
+}
+
 checkTracking()
+try checkShareFolder()
 do { try checkRemoteAddresses() }
 catch { fputs("FAIL: \(error)\n", stderr); exit(1) }
 

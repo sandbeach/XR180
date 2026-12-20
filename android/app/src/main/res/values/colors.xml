@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="catppuccin_mocha_base">#1E1E2E</color>
+    <color name="catppuccin_mocha_mantle">#181825</color>
+    <color name="catppuccin_mocha_surface0">#313244</color>
+    <color name="catppuccin_mocha_overlay0">#6C7086</color>
+    <color name="catppuccin_mocha_subtext0">#A6ADC8</color>
+    <color name="catppuccin_mocha_text">#CDD6F4</color>
+    <color name="catppuccin_mocha_red">#F38BA8</color>
+    <color name="catppuccin_mocha_yellow">#F9E2AF</color>
+    <color name="catppuccin_mocha_green">#A6E3A1</color>
+    <color name="catppuccin_mocha_blue">#89B4FA</color>
+
+    <color name="launcher_background">@color/catppuccin_mocha_base</color>
+    <color name="launcher_card_background">@color/catppuccin_mocha_surface0</color>
+    <color name="launcher_text_primary">@color/catppuccin_mocha_text</color>
+    <color name="launcher_text_secondary">@color/catppuccin_mocha_subtext0</color>
+    <color name="launcher_outline">@color/catppuccin_mocha_overlay0</color>
+
+    <color name="dex_warning_background">#33B00020</color>
+    <color name="dex_warning_text">#B00020</color>
+    <color name="player_controls_background">#F0181825</color>
+    <color name="player_controls_text_primary">@color/catppuccin_mocha_text</color>
+    <color name="player_controls_text_secondary">@color/catppuccin_mocha_subtext0</color>
+    <color name="player_controls_button_surface">@color/catppuccin_mocha_surface0</color>
+    <color name="player_controls_button_outline">@color/catppuccin_mocha_overlay0</color>
+    <color name="player_controls_button_icon">@color/catppuccin_mocha_text</color>
+    <color name="player_controls_play_button">@color/catppuccin_mocha_blue</color>
+    <color name="player_controls_play_button_icon">@color/catppuccin_mocha_mantle</color>
+    <color name="player_controls_timeline_active">@color/catppuccin_mocha_blue</color>
+    <color name="player_controls_timeline_inactive">@color/catppuccin_mocha_overlay0</color>
+    <color name="player_controls_timeline_halo">#3389B4FA</color>
+    <color name="player_dialog_surface">@color/catppuccin_mocha_mantle</color>
+    <color name="player_dialog_close_text">@color/catppuccin_mocha_blue</color>
+    <color name="player_touchpad_background">@color/catppuccin_mocha_surface0</color>
+    <color name="player_touchpad_outline">@color/catppuccin_mocha_overlay0</color>
+    <color name="player_touchpad_indicator">@color/catppuccin_mocha_blue</color>
+    <color name="overlay_text_primary">#FFFFFFFF</color>
+    <color name="overlay_background">#88000000</color>
+    <color name="xreal_status_connected">@color/catppuccin_mocha_green</color>
+    <color name="xreal_status_error">@color/catppuccin_mocha_red</color>
+    <color name="xreal_status_not_connected">@color/catppuccin_mocha_red</color>
+    <color name="xreal_status_checking">@color/catppuccin_mocha_yellow</color>
+</resources>

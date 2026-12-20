@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="4dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/launcher_card_background"
+    app:cardCornerRadius="@dimen/launcher_button_corner_radius"
+    app:strokeColor="@color/launcher_outline"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/smbEntryThumbnail"
+            android:layout_width="match_parent"
+            android:layout_height="104dp"
+            android:background="@color/catppuccin_mocha_mantle"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_smb_video" />
+
+        <TextView
+            android:id="@+id/smbEntryName"
+            style="@style/TextAppearance.Vr2xr.Launcher.RuntimeStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            android:ellipsize="end"
+            android:minLines="2"
+            android:maxLines="2"
+            android:textSize="14sp"
+            android:textColor="@color/launcher_text_primary" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

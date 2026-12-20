@@ -54,8 +54,66 @@ enum RemoteSource {
 }
 
 enum RemoteSelection {
-    case browse(URL, notice: String? = nil)
+    case browse(URL, share: URL? = nil, notice: String? = nil)
     case play(URL)
+}
+
+struct ShareFolder {
+    let root: URL
+    let share: URL
+    private var key: String { "lastSMBFolder." + share.absoluteString }
+
+    init?(root: URL, share: URL) {
+        // Mount URLs can contain login information. Persist only host, port and share.
+        guard share.scheme?.lowercased() == "smb", let host = share.host,
+              let name = share.pathComponents.dropFirst().first, !name.isEmpty else { return nil }
+        var parts = URLComponents()
+        parts.scheme = "smb"
+        parts.host = host.lowercased()
+        parts.port = share.port
+        parts.path = "/" + name
+        guard let normalized = parts.url else { return nil }
+        self.root = root.standardizedFileURL
+        self.share = normalized
+    }
+
+    static func mounted(at folder: URL) -> ShareFolder? {
+        guard let volume = try? folder.resourceValues(forKeys: [.volumeURLKey]).volume,
+              let url = try? volume.resourceValues(forKeys: [.volumeURLForRemountingKey]).volumeURLForRemounting
+        else { return nil }
+        return ShareFolder(root: volume, share: url)
+    }
+
+    static func findMounted(share: URL) -> ShareFolder? {
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []
+        for volume in volumes where volume.path.hasPrefix("/Volumes/") {
+            if let location = mounted(at: volume),
+               location.share == ShareFolder(root: volume, share: share)?.share { return location }
+        }
+        return nil
+    }
+
+    private func contains(_ folder: URL) -> Bool {
+        folder.resolvingSymlinksInPath().pathComponents.starts(with: root.resolvingSymlinksInPath().pathComponents)
+    }
+
+    func save(_ folder: URL, defaults: UserDefaults = .standard) {
+        let components = folder.standardizedFileURL.pathComponents
+        guard components.starts(with: root.pathComponents), contains(folder) else { return }
+        defaults.set(Array(components.dropFirst(root.pathComponents.count)), forKey: key)
+        defaults.set(share.absoluteString, forKey: "lastSMBShare")
+    }
+
+    func restore(defaults: UserDefaults = .standard) -> URL {
+        guard let parts = defaults.stringArray(forKey: key),
+              parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("/") })
+        else { return root }
+        let folder = parts.reduce(root) { $0.appendingPathComponent($1, isDirectory: true) }
+        guard contains(folder), (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+              FileManager.default.isReadableFile(atPath: folder.path),
+              FileManager.default.isExecutableFile(atPath: folder.path) else { return root }
+        return folder
+    }
 }
 
 /// UI state and cancellation are owned by the main thread. NetFS owns the SMB
@@ -179,7 +237,7 @@ final class RemoteConnection: ObservableObject {
                 }
                 let path = (locations as? [String])?.first(where: { $0.hasPrefix("/") })
                 let folder = path.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Self.mountedVolumes
-                onSelect(.browse(folder, notice: notice))
+                onSelect(.browse(folder, share: url, notice: notice))
             } else {
                 self.handleMountError(status, explicit: explicitPassword != nil, onSelect: onSelect)
             }
@@ -202,7 +260,7 @@ final class RemoteConnection: ObservableObject {
             if explicit {
                 error = "此共享已连接。要用这个账号重新登录，请先在 Finder 弹出共享。"
             } else {
-                onSelect(.browse(Self.mountedVolumes))
+                onSelect(.browse(Self.mountedVolumes, share: try? shareAddress()))
             }
         case EACCES, EPERM, EAUTH, -5999:
             error = "SMB 登录失败。请检查 NAS 用户名、密码及该账号对共享文件夹的读取权限。"
